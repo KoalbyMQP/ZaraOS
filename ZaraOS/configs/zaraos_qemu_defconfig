@@ -67,7 +67,7 @@ BR2_ROOTFS_POST_BUILD_SCRIPT="$(BR2_EXTERNAL_ZaraOS_PATH)/scripts/post-build.sh"
 BR2_ROOTFS_POST_IMAGE_SCRIPT="$(BR2_EXTERNAL_ZaraOS_PATH)/scripts/post-image-qemu.sh"
 
 # ┌─────────────────────────────────────────────────────────────────┐
-# │ LINUX KERNEL CONFIGURATION                                     │
+# │ LINUX KERNEL CONFIGURATION                                      │
 # └─────────────────────────────────────────────────────────────────┘
 
 BR2_LINUX_KERNEL=y
