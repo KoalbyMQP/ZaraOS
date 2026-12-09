@@ -124,6 +124,7 @@ BR2_PACKAGE_E2FSPROGS=y
 BR2_PACKAGE_E2FSPROGS_RESIZE2FS=y
 BR2_PACKAGE_UTIL_LINUX=y
 BR2_PACKAGE_UTIL_LINUX_BINARIES=y
+BR2_PACKAGE_UTIL_LINUX_PARTX=y
 
 BR2_PACKAGE_CORTEX=y
 BR2_PACKAGE_HOST_GO=y
@@ -137,7 +138,7 @@ BR2_PACKAGE_SCREEN=y
 BR2_PACKAGE_TMUX=y
 
 # ┌─────────────────────────────────────────────────────────────────┐
-# │ Dev tools                                               │
+# │ Dev tools                                                       │
 # └─────────────────────────────────────────────────────────────────┘
 BR2_PACKAGE_OPENSSH=y
 BR2_PACKAGE_CHRONY=y
@@ -160,7 +161,7 @@ BR2_PACKAGE_WPA_SUPPLICANT_CLI=y
 BR2_PACKAGE_PROMETHEUS_NODE_EXPORTER=y
 
 # ┌─────────────────────────────────────────────────────────────────┐
-# │ UI settings                                               │
+# │ UI settings                                                     │
 # └─────────────────────────────────────────────────────────────────┘
 
 BR2_PACKAGE_PSPLASH=y
@@ -245,7 +246,7 @@ BR2_TARGET_ROOTFS_EXT2_SIZE="512M"
 BR2_ROOTFS_DEVICE_CREATION_DYNAMIC_MDEV=y
 
 # ┌─────────────────────────────────────────────────────────────────┐
-# │ HOST TOOLS (for image generation)                              │
+# │ HOST TOOLS (for image generation)                               │
 # └─────────────────────────────────────────────────────────────────┘
 
 # Tools needed for creating FAT32 boot partition
@@ -275,3 +276,7 @@ BR2_PACKAGE_CA_CERTIFICATES=y
 BR2_PACKAGE_DBUS=y
 BR2_PACKAGE_BLUEZ5_UTILS=y
 BR2_PACKAGE_BLUEZ5_UTILS_CLIENT=y
+# Bluetooth firmware for the Pi's BCM4345C0 radio (linux-firmware above only
+# provides the WiFi side). Needed for the setup wizard's BLE "Find IP" service.
+BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI=y
+BR2_PACKAGE_BRCMFMAC_SDIO_FIRMWARE_RPI_BT=y

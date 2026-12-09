@@ -1,65 +1,52 @@
 #!/bin/sh
-# First-boot: expand the data partition (p4) to fill the rest of the SD card.
-# Uses a flag file on /data so this only runs once.
-# Requires: fdisk (busybox), resize2fs (e2fsprogs), partprobe or reboot.
+# Grow the data partition (p4) and its filesystem to fill the SD card.
+# Safe on every boot: does nothing once p4 already reaches the end of the card.
+# Works while /data is mounted: partx updates only p4 in the kernel, and
+# ext4 can be grown online.
 
 DISK=/dev/mmcblk0
-DATA_PART=${DISK}p4
-FLAG=/data/.first-boot-done
+PART=${DISK}p4
+SYS=/sys/block/mmcblk0
+
+log() {
+    echo "grow-data: $*"
+    echo "grow-data: $*" > /dev/kmsg 2>/dev/null
+}
 
 case "$1" in
     start)
-        # /data must already be mounted (S01-mounts.sh runs first)
-        if [ ! -d /data ]; then
-            echo "FIRST-BOOT: /data not mounted, skipping resize"
+	# Check to see if data partition exists
+	[ -b "$PART" ] || exit 0
+
+	# Check to see if /data is mounted
+	if ! mountpoint -q /data; then
+            log "/data is not mounted, skipping"
             exit 0
         fi
 
-        if [ -f "$FLAG" ]; then
-            exit 0
+	START=$(cat $SYS/mmcblk0p4/start)
+        SIZE=$(cat $SYS/mmcblk0p4/size)
+        DISK_SIZE=$(cat $SYS/size)
+        FREE=$((DISK_SIZE - START - SIZE))
+
+        # Less than 1 MB unused after p4: already full size
+        [ "$FREE" -lt 2048 ] && exit 0
+
+        log "p4 is $((SIZE / 2048)) MB with $((FREE / 2048)) MB unused, growing"
+
+        if ! echo ",+" | sfdisk --force --no-reread -N 4 "$DISK" >/dev/null 2>&1; then
+            log "sfdisk failed"; exit 1
         fi
-
-        echo "FIRST-BOOT: expanding data partition to fill SD card..."
-
-        # Get the start sector of p4 from the current partition table
-        START=$(fdisk -l "$DISK" | awk '/mmcblk0p4/{print $2}')
-        if [ -z "$START" ]; then
-            echo "FIRST-BOOT: could not determine p4 start sector, aborting"
-            exit 1
+        if ! partx -u -n 4 "$DISK"; then
+            log "partx failed, kernel still sees the old size"; exit 1
         fi
+        log "partition is now $(( $(cat $SYS/mmcblk0p4/size) / 2048 )) MB"
 
-        # Unmount data partition for partition table changes
-        umount /var/lib/containerd 2>/dev/null || true
-        umount /etc/cni 2>/dev/null || true
-        umount /data
-
-        # Delete p4 and recreate from same start to end of disk
-        # sfdisk: start,size,type  — empty size = fill remaining
-        sfdisk --force "$DISK" -N 4 <<EOF
-${START},,L
-EOF
-
-        # Inform kernel of partition table change
-        partprobe "$DISK" 2>/dev/null || true
-        sleep 1
-
-        # Resize the filesystem to fill the new partition
-        resize2fs "$DATA_PART"
-
-        # Remount
-        mount -t ext4 "$DATA_PART" /data
-        mkdir -p /data/containerd /data/cni
-        mount --bind /data/containerd /var/lib/containerd
-        mount --bind /data/cni /etc/cni
-
-        # Write flag so we never run again
-        touch "$FLAG"
-        echo "FIRST-BOOT: data partition expanded successfully."
+        if ! resize2fs "$PART" >/dev/null 2>&1; then
+            log "resize2fs failed"; exit 1
+        fi
+        log "done"
         ;;
-    stop)
-        ;;
-    *)
-        echo "Usage: $0 {start|stop}"
-        exit 1
-        ;;
+    stop) ;;
+    *) echo "Usage: $0 {start|stop}"; exit 1 ;;
 esac

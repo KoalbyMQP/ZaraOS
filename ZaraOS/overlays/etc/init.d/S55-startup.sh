@@ -114,12 +114,9 @@ run_startup() {
         }
     fi
 
-    # ── WiFi prep ────────────────────────────────────────────
+    # WiFi itself is run by S41-wifi.sh; the wizard reaches its
+    # wpa_supplicant through the shared control-socket directory below.
     mkdir -p /var/run/wpa_supplicant
-    if [ -e /sys/class/net/wlan0 ]; then
-        wpa_supplicant -B -i wlan0 -C /var/run/wpa_supplicant 2>/dev/null || true
-    fi
-    touch /etc/wpa_supplicant.conf 2>/dev/null || true
 
     # ── Run the setup wizard container ───────────────────────
     log "Launching container..."
@@ -134,9 +131,9 @@ run_startup() {
         -v /sys:/sys:ro \
         -v /data:/data \
         -v /etc/hostname:/etc/hostname \
-        -v /etc/wpa_supplicant.conf:/etc/wpa_supplicant.conf \
         -v /var/run/wpa_supplicant:/var/run/wpa_supplicant \
         -v /run/containerd/containerd.sock:/run/containerd/containerd.sock \
+        -v /var/run/dbus:/run/dbus \
         -e SDL_VIDEODRIVER=kmsdrm \
         -e SDL_AUDIODRIVER=dummy \
         "$IMAGE_NAME" \
